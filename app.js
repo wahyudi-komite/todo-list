@@ -1,4 +1,4 @@
-// ===== TASKFLOW — Todo List with Supabase Database =====
+// ===== TASKFLOW: Todo List with Supabase Database =====
 // Konfigurasi Supabase - Ganti dengan kredensial Anda
 const SUPABASE_URL = 'https://vquvvbjrnwwruhnxbpdn.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxdXZ2Ympybnd3cnVobnhicGRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTkzNjEsImV4cCI6MjA5MzM5NTM2MX0.z-PblW64skuUgAIfXh-IppGBkV2BK5GbeOOA9P2nk8w';
@@ -12,6 +12,7 @@ class TaskflowApp {
         this.filterDate = '';
         this.editingId = null;
         this.username = '';
+        this.lastFocusedElement = null;
         this.init();
     }
 
@@ -64,46 +65,63 @@ class TaskflowApp {
             e.preventDefault();
             this.saveConfig();
         });
-        document.getElementById('btn-setup-close').addEventListener('click', () => {
-            document.getElementById('setup-modal').classList.remove('active');
-        });
+        // Setup modal close button
+        document.getElementById('btn-setup-close').addEventListener('click', () => this.closeSetupModal());
 
         // Theme
         document.getElementById('btn-theme').addEventListener('click', () => this.toggleTheme());
 
         // Users
-        document.getElementById('btn-users').addEventListener('click', () => this.openUsersModal());
-        document.getElementById('btn-users-close').addEventListener('click', () => {
-            document.getElementById('users-modal').classList.remove('active');
+        document.getElementById('btn-users').addEventListener('click', () => {
+            this.closeActionsMenu();
+            this.openUsersModal();
+        });
+        document.getElementById('btn-users-close').addEventListener('click', () => this.closeUsersModal());
+        document.getElementById('users-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'users-modal') this.closeUsersModal();
+        });
+        document.getElementById('btn-retry-users').addEventListener('click', () => this.openUsersModal());
+        document.getElementById('btn-retry-tasks').addEventListener('click', () => this.loadTasks());
+
+        // Setup modal backdrop click
+        document.getElementById('setup-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'setup-modal') this.closeSetupModal();
+        });
+
+        // Close actions menu when clicking outside
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('actions-menu');
+            if (menu && menu.open && !menu.contains(e.target)) {
+                menu.open = false;
+            }
         });
 
         // Subtasks UI
         const hasSubtasksToggle = document.getElementById('has-subtasks');
         if (hasSubtasksToggle) {
             hasSubtasksToggle.addEventListener('change', (e) => {
-                document.getElementById('subtasks-container').style.display = e.target.checked ? 'block' : 'none';
+                document.getElementById('subtasks-container').hidden = !e.target.checked;
             });
         }
-        
+
         document.getElementById('btn-add-subtask').addEventListener('click', () => {
             const list = document.getElementById('subtasks-list');
-            list.insertAdjacentHTML('beforeend', `
-                <div class="subtask-input-wrapper" style="display: flex; gap: 8px;">
-                    <input type="text" class="subtask-input main-input" placeholder="Nama sub-task..." style="padding: 8px 12px; font-size: 0.85rem;">
-                    <button type="button" class="btn-icon btn-remove-subtask" onclick="this.parentElement.remove()" style="width: 34px; height: 34px; flex-shrink: 0; color: var(--danger);">&times;</button>
-                </div>
-            `);
+            list.insertAdjacentHTML('beforeend', this.createComposerSubtaskRow());
+        });
+
+        document.getElementById('subtasks-list').addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-remove-subtask');
+            if (btn) btn.closest('.subtask-input-wrapper').remove();
         });
 
         document.getElementById('btn-edit-add-subtask').addEventListener('click', () => {
             const list = document.getElementById('edit-subtasks-list');
-            list.insertAdjacentHTML('beforeend', `
-                <div class="subtask-input-wrapper" style="display: flex; gap: 8px; align-items: center;">
-                    <input type="checkbox" class="edit-subtask-check" style="cursor: pointer; width: 16px; height: 16px;">
-                    <input type="text" class="edit-subtask-input main-input" placeholder="Nama sub-task..." style="padding: 6px 10px; font-size: 0.85rem;">
-                    <button type="button" class="btn-icon btn-remove-subtask" onclick="this.parentElement.remove()" style="width: 30px; height: 30px; flex-shrink: 0; color: var(--danger);">&times;</button>
-                </div>
-            `);
+            list.insertAdjacentHTML('beforeend', this.createEditSubtaskRow());
+        });
+
+        document.getElementById('edit-subtasks-list').addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-remove-subtask');
+            if (btn) btn.closest('.subtask-input-wrapper').remove();
         });
 
         const editHasSubtasks = document.getElementById('edit-has-subtasks');
@@ -121,7 +139,10 @@ class TaskflowApp {
         });
 
         // Logout
-        document.getElementById('btn-logout').addEventListener('click', () => this.logout());
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            this.closeActionsMenu();
+            this.logout();
+        });
 
         // Add task form
         document.getElementById('add-task-form').addEventListener('submit', (e) => {
@@ -140,26 +161,24 @@ class TaskflowApp {
             this.filterDate = e.target.value;
             if (this.filterDate && this.currentFilter !== 'completed' && this.currentFilter !== 'all') {
                 this.currentFilter = 'completed';
-                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-                const compTab = document.querySelector('.filter-tab[data-filter="completed"]');
-                if (compTab) compTab.classList.add('active');
+                this.syncFilterTabState();
             }
             this.renderTasks();
         });
 
         // Filter tabs
         document.getElementById('filter-tabs').addEventListener('click', (e) => {
-            if (e.target.classList.contains('filter-tab')) {
-                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-                e.target.classList.add('active');
-                this.currentFilter = e.target.dataset.filter;
-                
+            const tab = e.target.closest('.filter-tab');
+            if (tab) {
+                this.currentFilter = tab.dataset.filter;
+                this.syncFilterTabState();
+
                 // Clear date filter if switching to non-completed tabs
                 if (this.currentFilter !== 'completed' && this.currentFilter !== 'all') {
                     this.filterDate = '';
                     document.getElementById('filter-date').value = '';
                 }
-                
+
                 this.renderTasks();
             }
         });
@@ -168,8 +187,14 @@ class TaskflowApp {
         document.getElementById('btn-clear-completed').addEventListener('click', () => this.clearCompleted());
 
         // Export/Import
-        document.getElementById('btn-export').addEventListener('click', () => this.exportJSON());
-        document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
+        document.getElementById('btn-export').addEventListener('click', () => {
+            this.closeActionsMenu();
+            this.exportJSON();
+        });
+        document.getElementById('btn-import').addEventListener('click', () => {
+            this.closeActionsMenu();
+            document.getElementById('import-file').click();
+        });
         document.getElementById('import-file').addEventListener('change', (e) => this.importJSON(e));
 
         // Edit Modal
@@ -186,37 +211,112 @@ class TaskflowApp {
         // Keyboard
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                this.closeActionsMenu();
                 this.closeModal();
-                document.getElementById('setup-modal').classList.remove('active');
+                this.closeSetupModal();
+                this.closeUsersModal();
             }
         });
     }
 
     // ===== THEME =====
     initTheme() {
-        const savedTheme = localStorage.getItem('taskflow_theme') || 'dark';
-        if (savedTheme === 'light') {
-            document.body.classList.add('light-mode');
-            const btn = document.getElementById('btn-theme');
-            if(btn) btn.textContent = '🌙';
-        } else {
-            const btn = document.getElementById('btn-theme');
-            if(btn) btn.textContent = '☀️';
-        }
+        const savedTheme = localStorage.getItem('taskflow_theme') || 'light';
+        const isDark = savedTheme === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        this.updateThemeButton(isDark);
     }
 
     toggleTheme() {
-        const isLight = document.body.classList.toggle('light-mode');
+        const isDark = document.body.classList.toggle('dark-mode');
+        this.updateThemeButton(isDark);
+        localStorage.setItem('taskflow_theme', isDark ? 'dark' : 'light');
+    }
+
+    updateThemeButton(isDark) {
         const btn = document.getElementById('btn-theme');
-        if(btn) btn.textContent = isLight ? '🌙' : '☀️';
-        localStorage.setItem('taskflow_theme', isLight ? 'light' : 'dark');
+        if (!btn) return;
+        btn.setAttribute('aria-label', isDark ? 'Aktifkan tema terang' : 'Aktifkan tema gelap');
+        btn.setAttribute('title', isDark ? 'Tema terang' : 'Tema gelap');
+        btn.innerHTML = isDark
+            ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
+            : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    }
+
+    closeActionsMenu() {
+        const menu = document.getElementById('actions-menu');
+        if (menu) menu.open = false;
+    }
+
+    syncFilterTabState() {
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            const isActive = tab.dataset.filter === this.currentFilter;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+    }
+
+    createComposerSubtaskRow() {
+        return `
+            <div class="subtask-input-wrapper">
+                <label class="sr-only">Nama sub-task</label>
+                <input type="text" class="subtask-input main-input" placeholder="Nama sub-task...">
+                <button type="button" class="btn-icon btn-remove-subtask" aria-label="Hapus sub-task">&times;</button>
+            </div>
+        `;
+    }
+
+    createEditSubtaskRow(title = '', completed = false) {
+        return `
+            <div class="subtask-input-wrapper">
+                <input type="checkbox" class="edit-subtask-check subtask-check-input" ${completed ? 'checked' : ''} aria-label="Tandai sub-task selesai">
+                <input type="text" class="edit-subtask-input main-input" value="${this.escapeHtml(title).replace(/"/g, '&quot;')}" placeholder="Nama sub-task...">
+                <button type="button" class="btn-icon btn-remove-subtask" aria-label="Hapus sub-task">&times;</button>
+            </div>
+        `;
+    }
+
+    openModalElement(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        this.lastFocusedElement = document.activeElement;
+        el.classList.add('active');
+        const firstFocusable = el.querySelector('input, select, textarea, button');
+        if (firstFocusable) firstFocusable.focus();
+    }
+
+    closeModalElement(id) {
+        const el = document.getElementById(id);
+        if (!el || !el.classList.contains('active')) return;
+        el.classList.remove('active');
+        if (this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+            this.lastFocusedElement.focus();
+            this.lastFocusedElement = null;
+        }
+    }
+
+    closeSetupModal() {
+        this.closeModalElement('setup-modal');
+    }
+
+    closeUsersModal() {
+        this.closeModalElement('users-modal');
     }
 
     // ===== USERS =====
     async openUsersModal() {
-        document.getElementById('users-modal').classList.add('active');
-        document.getElementById('users-spinner').style.display = 'block';
-        document.getElementById('users-list').innerHTML = '';
+        const modal = document.getElementById('users-modal');
+        if (!modal.classList.contains('active')) {
+            this.openModalElement('users-modal');
+        }
+        const spinner = document.getElementById('users-spinner');
+        const errorState = document.getElementById('users-error-state');
+        const errorMessage = document.getElementById('users-error-message');
+        const listEl = document.getElementById('users-list');
+
+        spinner.classList.add('visible');
+        errorState.hidden = true;
+        listEl.innerHTML = '';
 
         try {
             const { data, error } = await this.supabase
@@ -239,10 +339,10 @@ class TaskflowApp {
             users.sort((a, b) => b.total - a.total);
 
             const listHtml = users.map(u => `
-                <li class="task-item" style="justify-content: space-between;">
+                <li class="task-item">
                     <div class="task-info">
-                        <div class="task-title" style="font-weight:700;">👤 ${this.escapeHtml(u.username)}</div>
-                        <div class="task-meta" style="margin-top: 6px;">
+                        <div class="task-title">${this.escapeHtml(u.username)}</div>
+                        <div class="task-meta">
                             <span class="task-tag tag-category">Total: ${u.total}</span>
                             <span class="task-tag tag-status-active">Aktif: ${u.active}</span>
                             <span class="task-tag tag-status-completed">Selesai: ${u.completed}</span>
@@ -251,13 +351,17 @@ class TaskflowApp {
                 </li>
             `).join('');
 
-            document.getElementById('users-list').innerHTML = users.length ? listHtml : '<p style="text-align:center; color:var(--text-muted); margin-top:20px;">Belum ada user</p>';
+            listEl.innerHTML = users.length
+                ? listHtml
+                : '<li class="empty-state visible"><p class="empty-title">Belum ada user</p><p class="empty-subtitle">Daftar user akan muncul setelah ada tugas tersimpan.</p></li>';
         } catch (err) {
             console.error('Fetch users error:', err);
+            errorMessage.textContent = err.message || 'Gagal terhubung ke database. Coba lagi.';
+            errorState.hidden = false;
             this.showToast('Gagal memuat data user', 'error');
         }
 
-        document.getElementById('users-spinner').style.display = 'none';
+        spinner.classList.remove('visible');
     }
 
     // ===== SUPABASE CONFIG =====
@@ -329,13 +433,22 @@ class TaskflowApp {
     async showApp() {
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('app-container').style.display = '';
-        document.getElementById('user-badge').textContent = '👤 ' + this.username;
+        document.getElementById('user-badge').textContent = this.username;
         await this.loadTasks();
     }
 
     // ===== DATABASE OPERATIONS =====
     async loadTasks() {
-        document.getElementById('loading-spinner').classList.add('visible');
+        const spinner = document.getElementById('loading-spinner');
+        const errorState = document.getElementById('task-error-state');
+        const errorMessage = document.getElementById('task-error-message');
+        const emptyState = document.getElementById('empty-state');
+
+        spinner.classList.add('visible');
+        errorState.hidden = true;
+        emptyState.classList.remove('visible');
+
+        let loadFailed = false;
         try {
             const { data, error } = await this.supabase
                 .from('todos')
@@ -384,12 +497,19 @@ class TaskflowApp {
                 });
             }
         } catch (err) {
+            loadFailed = true;
             console.error('Load error:', err);
+            errorMessage.textContent = err.message || 'Gagal terhubung ke database. Periksa koneksi Anda lalu coba lagi.';
+            errorState.hidden = false;
             this.showToast('Gagal memuat data: ' + (err.message || 'Unknown error'), 'error');
         }
-        document.getElementById('loading-spinner').classList.remove('visible');
+        spinner.classList.remove('visible');
         this.updateStats();
-        this.renderTasks();
+        if (!loadFailed) {
+            this.renderTasks();
+        } else {
+            document.getElementById('task-list').innerHTML = '';
+        }
     }
 
     async addTask() {
@@ -451,12 +571,8 @@ class TaskflowApp {
             const hasSubtasksToggle = document.getElementById('has-subtasks');
             if (hasSubtasksToggle) {
                 hasSubtasksToggle.checked = false;
-                document.getElementById('subtasks-container').style.display = 'none';
-                document.getElementById('subtasks-list').innerHTML = `
-                    <div class="subtask-input-wrapper" style="display: flex; gap: 8px;">
-                        <input type="text" class="subtask-input main-input" placeholder="Nama sub-task..." style="padding: 8px 12px; font-size: 0.85rem;">
-                        <button type="button" class="btn-icon btn-remove-subtask" onclick="this.parentElement.remove()" style="width: 34px; height: 34px; flex-shrink: 0; color: var(--danger);">&times;</button>
-                    </div>`;
+                document.getElementById('subtasks-container').hidden = true;
+                document.getElementById('subtasks-list').innerHTML = this.createComposerSubtaskRow();
             }
             const isDailyToggle = document.getElementById('has-daily');
             if (isDailyToggle) isDailyToggle.checked = false;
@@ -577,25 +693,14 @@ class TaskflowApp {
 
         if (isSubtask) {
             const list = document.getElementById('edit-subtasks-list');
-            list.innerHTML = parsed.subtasks.map(s => `
-                <div class="subtask-input-wrapper" style="display: flex; gap: 8px; align-items: center;">
-                    <input type="checkbox" class="edit-subtask-check" ${s.completed ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;">
-                    <input type="text" class="edit-subtask-input main-input" value="${this.escapeHtml(s.title).replace(/"/g, '&quot;')}" style="padding: 6px 10px; font-size: 0.85rem;">
-                    <button type="button" class="btn-icon btn-remove-subtask" onclick="this.parentElement.remove()" style="width: 30px; height: 30px; flex-shrink: 0; color: var(--danger);">&times;</button>
-                </div>
-            `).join('');
+            list.innerHTML = parsed.subtasks.map(s => this.createEditSubtaskRow(s.title, s.completed)).join('');
             document.getElementById('edit-notes').value = parsed.text || '';
         } else {
             document.getElementById('edit-notes').value = parsed.text || '';
-            document.getElementById('edit-subtasks-list').innerHTML = `
-                <div class="subtask-input-wrapper" style="display: flex; gap: 8px; align-items: center;">
-                    <input type="checkbox" class="edit-subtask-check" style="cursor: pointer; width: 16px; height: 16px;">
-                    <input type="text" class="edit-subtask-input main-input" placeholder="Nama sub-task..." style="padding: 6px 10px; font-size: 0.85rem;">
-                    <button type="button" class="btn-icon btn-remove-subtask" onclick="this.parentElement.remove()" style="width: 30px; height: 30px; flex-shrink: 0; color: var(--danger);">&times;</button>
-                </div>`;
+            document.getElementById('edit-subtasks-list').innerHTML = this.createEditSubtaskRow();
         }
 
-        document.getElementById('edit-modal').classList.add('active');
+        this.openModalElement('edit-modal');
     }
 
     async saveEdit() {
@@ -668,7 +773,7 @@ class TaskflowApp {
     }
 
     closeModal() {
-        document.getElementById('edit-modal').classList.remove('active');
+        this.closeModalElement('edit-modal');
         this.editingId = null;
     }
 
@@ -728,14 +833,61 @@ class TaskflowApp {
         });
     }
 
+    moveTaskByKeyboard(event, taskId) {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        const filtered = this.getFilteredTasks();
+        const oldIndex = filtered.findIndex(t => t.id === taskId);
+        if (oldIndex === -1) return;
+        const newIndex = event.key === 'ArrowUp' ? oldIndex - 1 : oldIndex + 1;
+        if (newIndex < 0 || newIndex >= filtered.length) return;
+        this.reorderTask(filtered, oldIndex, newIndex);
+    }
+
+    reorderTask(filtered, oldIndex, newIndex) {
+        const movedTask = filtered[oldIndex];
+        let prevTask = null;
+        let nextTask = null;
+
+        if (newIndex > oldIndex) {
+            prevTask = filtered[newIndex];
+            nextTask = filtered[newIndex + 1] || null;
+        } else {
+            prevTask = filtered[newIndex - 1] || null;
+            nextTask = filtered[newIndex];
+        }
+
+        let newTime;
+        if (!prevTask && nextTask) {
+            newTime = new Date(new Date(nextTask.createdAt).getTime() + 60000).toISOString();
+        } else if (prevTask && !nextTask) {
+            newTime = new Date(new Date(prevTask.createdAt).getTime() - 60000).toISOString();
+        } else if (prevTask && nextTask) {
+            const prevTime = new Date(prevTask.createdAt).getTime();
+            const nextTime = new Date(nextTask.createdAt).getTime();
+            newTime = new Date((prevTime + nextTime) / 2).toISOString();
+        } else {
+            return;
+        }
+
+        const taskRef = this.tasks.find(t => t.id === movedTask.id);
+        if (taskRef) taskRef.createdAt = newTime;
+
+        this.tasks.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        this.supabase.from('todos').update({ created_at: newTime }).eq('id', movedTask.id).then();
+        this.renderTasks();
+    }
+
     renderTasks() {
         const list = document.getElementById('task-list');
         const empty = document.getElementById('empty-state');
+        const errorState = document.getElementById('task-error-state');
         const filtered = this.getFilteredTasks();
         const btnClear = document.getElementById('btn-clear-completed');
         const hasCompleted = this.tasks.some(t => t.status === 'completed');
 
         btnClear.classList.toggle('visible', hasCompleted);
+        errorState.hidden = true;
 
         if (filtered.length === 0) {
             list.innerHTML = '';
@@ -745,37 +897,44 @@ class TaskflowApp {
 
         empty.classList.remove('visible');
         const categoryLabels = {
-            personal: '👤', work: '💼', spadm: '🏢', study: '📚',
-            health: '💪', finance: '💰', other: '📌'
+            personal: 'Personal',
+            work: 'Kerja',
+            spadm: 'SPADM',
+            study: 'Belajar',
+            health: 'Kesehatan',
+            finance: 'Keuangan',
+            other: 'Lainnya'
         };
         const statusLabels = {
-            active: '📝 Aktif',
-            progress: '🔄 Proses',
-            completed: '✅ Selesai'
+            active: 'Aktif',
+            progress: 'Proses',
+            completed: 'Selesai'
         };
         const statusIcons = { active: '', progress: '◐', completed: '✓' };
+        const editIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`;
+        const deleteIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4h6v2"></path></svg>`;
 
         list.innerHTML = filtered.map(task => {
             const isOverdue = task.dueDate && task.status !== 'completed' && new Date(task.dueDate) < new Date();
             const dateStr = task.dueDate ? this.formatDate(task.dueDate) : '';
-            
+
             const parsed = this.parseNotes(task.notes);
             const isDaily = parsed.isDaily;
             let subtasksHtml = '';
-            
+
             if (parsed.subtasks.length > 0) {
                 const subtasks = parsed.subtasks;
                 const completedCount = subtasks.filter(s => s.completed).length;
                 subtasksHtml = `
-                    <div class="subtasks-wrapper" style="margin-top: 12px; width: 100%; border-top: 1px dashed var(--border); padding-top: 10px;">
-                        <div class="subtasks-progress" style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px;">
-                            Progress: ${completedCount}/${subtasks.length} Selesai
-                        </div>
-                        <ul style="list-style: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: 6px;">
+                    <div class="subtasks-wrapper">
+                        <div class="subtasks-progress">Sub-task: ${completedCount}/${subtasks.length} selesai</div>
+                        <ul class="subtasks-list">
                             ${subtasks.map((s, idx) => `
-                                <li style="display: flex; align-items: center; gap: 8px;">
-                                    <input type="checkbox" ${s.completed ? 'checked' : ''} onclick="app.toggleSubtask(${task.id}, ${idx})" style="cursor: pointer; width: 16px; height: 16px; flex-shrink:0;">
-                                    <span style="font-size: 0.85rem; color: var(--text-secondary); ${s.completed ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${this.escapeHtml(s.title)}</span>
+                                <li class="subtask-row">
+                                    <label class="subtask-label ${s.completed ? 'done' : ''}">
+                                        <input type="checkbox" ${s.completed ? 'checked' : ''} onchange="app.toggleSubtask(${task.id}, ${idx})">
+                                        <span>${this.escapeHtml(s.title)}</span>
+                                    </label>
                                 </li>
                             `).join('')}
                         </ul>
@@ -783,29 +942,32 @@ class TaskflowApp {
                 `;
             }
 
-            const dailyBadge = isDaily ? `<span class="task-tag" style="background:rgba(6, 182, 212, 0.15); color:#06b6d4;">🔄 Daily</span>` : '';
+            const dailyBadge = isDaily ? `<span class="task-tag tag-daily">Harian</span>` : '';
+            const completedStamp = task.status === 'completed' && parsed.completedAt
+                ? `<span class="task-tag tag-status-completed">Selesai ${this.formatDate(parsed.completedAt)} ${new Date(parsed.completedAt).getHours().toString().padStart(2, '0')}:${new Date(parsed.completedAt).getMinutes().toString().padStart(2, '0')}</span>`
+                : '';
 
             return `
-                <li class="task-item ${task.status}" data-id="${task.id}" style="flex-wrap: wrap;">
-                    <div style="display: flex; width: 100%; gap: 12px; align-items: center;">
-                        <div class="drag-handle" style="cursor: grab; color: var(--text-muted); font-size: 1.2rem; padding-right: 4px; user-select: none;" title="Drag untuk mengubah urutan">⋮⋮</div>
-                        <button class="task-checkbox" onclick="app.cycleStatus(${task.id})" aria-label="Ubah status" title="Klik: ${task.status === 'active' ? 'Mulai Proses' : task.status === 'progress' ? 'Tandai Selesai' : 'Reset ke Aktif'}">
-                            ${statusIcons[task.status] || ''}
+                <li class="task-item ${task.status}" data-id="${task.id}">
+                    <div class="task-row-main">
+                        <button type="button" class="drag-handle" aria-label="Ubah urutan tugas ${this.escapeHtml(task.title)} dengan seret atau panah atas dan bawah" title="Seret atau tekan panah atas/bawah" onkeydown="app.moveTaskByKeyboard(event, ${task.id})">⋮⋮</button>
+                        <button type="button" class="task-checkbox" onclick="app.cycleStatus(${task.id})" aria-label="Ubah status tugas ${this.escapeHtml(task.title)} (sekarang ${statusLabels[task.status]})" title="Klik: ${task.status === 'active' ? 'Mulai Proses' : task.status === 'progress' ? 'Tandai Selesai' : 'Reset ke Aktif'}">
+                            <span class="task-checkbox-circle" aria-hidden="true">${statusIcons[task.status] || ''}</span>
                         </button>
                         <div class="task-info">
                             <div class="task-title">${this.escapeHtml(task.title)}</div>
                             <div class="task-meta">
                                 ${dailyBadge}
-                                ${task.status === 'completed' && parsed.completedAt ? `<span class="task-tag tag-status-completed" style="background:rgba(52,211,153,0.15); color:var(--success);">🏁 ${this.formatDate(parsed.completedAt)} ${new Date(parsed.completedAt).getHours().toString().padStart(2,'0')}:${new Date(parsed.completedAt).getMinutes().toString().padStart(2,'0')}</span>` : ''}
+                                ${completedStamp}
                                 <span class="task-tag tag-status-${task.status}">${statusLabels[task.status]}</span>
                                 <span class="task-tag tag-priority-${task.priority}">${task.priority === 'high' ? 'Tinggi' : task.priority === 'medium' ? 'Sedang' : 'Rendah'}</span>
-                                <span class="task-tag tag-category">${categoryLabels[task.category] || '📌'} ${task.category}</span>
-                                ${dateStr ? `<span class="task-tag ${isOverdue ? 'tag-overdue' : 'tag-date'}">${isOverdue ? '⚠️ ' : '📅 '}${dateStr}</span>` : ''}
+                                <span class="task-tag tag-category">${categoryLabels[task.category] || 'Lainnya'}</span>
+                                ${dateStr ? `<span class="task-tag ${isOverdue ? 'tag-overdue' : 'tag-date'}">${isOverdue ? 'Terlambat: ' : ''}${dateStr}</span>` : ''}
                             </div>
                         </div>
                         <div class="task-actions">
-                            <button class="btn-task" onclick="app.openEdit(${task.id})" title="Edit">✏️</button>
-                            <button class="btn-task btn-delete" onclick="app.deleteTask(${task.id})" title="Hapus">🗑️</button>
+                            <button type="button" class="btn-task" onclick="app.openEdit(${task.id})" aria-label="Edit tugas ${this.escapeHtml(task.title)}" title="Edit">${editIcon}</button>
+                            <button type="button" class="btn-task btn-delete" onclick="app.deleteTask(${task.id})" aria-label="Hapus tugas ${this.escapeHtml(task.title)}" title="Hapus">${deleteIcon}</button>
                         </div>
                     </div>
                     ${subtasksHtml}
@@ -816,49 +978,15 @@ class TaskflowApp {
         if (this.sortableInstance) {
             this.sortableInstance.destroy();
         }
-        
-        // Cek jika Sortable tersedia
+
         if (typeof Sortable !== 'undefined') {
             this.sortableInstance = new Sortable(list, {
                 handle: '.drag-handle',
                 animation: 150,
                 ghostClass: 'sortable-ghost',
                 onEnd: (evt) => {
-                    const oldIndex = evt.oldIndex;
-                    const newIndex = evt.newIndex;
-                    if (newIndex === oldIndex) return;
-
-                    const movedTask = filtered[oldIndex];
-                    let prevTask = null;
-                    let nextTask = null;
-
-                    if (newIndex > oldIndex) {
-                        prevTask = filtered[newIndex];
-                        nextTask = filtered[newIndex + 1] || null;
-                    } else {
-                        prevTask = filtered[newIndex - 1] || null;
-                        nextTask = filtered[newIndex];
-                    }
-
-                    let newTime;
-                    if (!prevTask && nextTask) {
-                        newTime = new Date(new Date(nextTask.createdAt).getTime() + 60000).toISOString();
-                    } else if (prevTask && !nextTask) {
-                        newTime = new Date(new Date(prevTask.createdAt).getTime() - 60000).toISOString();
-                    } else if (prevTask && nextTask) {
-                        const prevTime = new Date(prevTask.createdAt).getTime();
-                        const nextTime = new Date(nextTask.createdAt).getTime();
-                        newTime = new Date((prevTime + nextTime) / 2).toISOString();
-                    } else {
-                        return;
-                    }
-
-                    const taskRef = this.tasks.find(t => t.id === movedTask.id);
-                    if (taskRef) taskRef.createdAt = newTime;
-
-                    this.tasks.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-                    this.supabase.from('todos').update({ created_at: newTime }).eq('id', movedTask.id).then();
-                    this.renderTasks();
+                    if (evt.newIndex === evt.oldIndex) return;
+                    this.reorderTask(filtered, evt.oldIndex, evt.newIndex);
                 }
             });
         }

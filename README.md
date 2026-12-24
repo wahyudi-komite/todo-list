@@ -1,34 +1,34 @@
-# ✅ Taskflow — Smart Todo List
+# Taskflow: Daftar Tugas
 
-Aplikasi Todo List modern dengan **database cloud gratis** (Supabase). Data tersinkronisasi di semua perangkat!
+Aplikasi daftar tugas dengan database cloud gratis (Supabase). Data tersinkronisasi di berbagai perangkat menggunakan username.
 
-## ✨ Fitur
+## Fitur
 
-- ✅ CRUD Lengkap — Tambah, edit, hapus, tandai selesai
-- 🔄 **Sinkronisasi lintas perangkat** — Buka di browser manapun, data sama
-- 🔍 Pencarian & Filter real-time
-- 🏷️ Prioritas & Kategori
-- 📅 Tenggat waktu + indikator overdue
-- 📊 Dashboard statistik
-- 💾 Export/Import JSON
-- 🌙 Dark mode premium
-- 📱 Responsive
+- CRUD lengkap: tambah, edit, hapus, dan ubah status tugas (aktif, proses, selesai)
+- Sinkronisasi lintas perangkat menggunakan username yang sama
+- Pencarian dan filter real-time berdasarkan status atau tanggal selesai
+- Prioritas, kategori, sub-task, dan tugas harian (daily reset)
+- Tenggat waktu dengan penanda terlambat
+- Ringkasan statistik jumlah tugas
+- Export dan import JSON
+- Tema terang dan gelap yang dapat diganti
+- Tata letak responsif dan navigasi keyboard
 
-## 🗄️ Setup Database (Supabase — GRATIS)
+## Setup Database (Supabase)
 
 ### Langkah 1: Buat Akun Supabase
 
-1. Buka **https://supabase.com** → Klik **"Start your project"**
-2. Login dengan GitHub
-3. Klik **"New Project"**
-4. Isi nama project (misal: `taskflow`), set password, pilih region `Southeast Asia`
-5. Klik **"Create new project"** → Tunggu selesai
+1. Buka **https://supabase.com** lalu pilih **"Start your project"**.
+2. Login dengan GitHub.
+3. Klik **"New Project"**.
+4. Isi nama project (misal: `taskflow`), atur password, pilih region `Southeast Asia`.
+5. Klik **"Create new project"** lalu tunggu hingga selesai.
 
 ### Langkah 2: Buat Tabel `todos`
 
-1. Di dashboard Supabase, buka **SQL Editor** (menu kiri)
-2. Klik **"New query"**
-3. Paste SQL ini lalu klik **"Run"**:
+1. Di dashboard Supabase, buka **SQL Editor** (menu kiri).
+2. Klik **"New query"**.
+3. Tempel SQL berikut lalu klik **"Run"**:
 
 ```sql
 CREATE TABLE todos (
@@ -63,46 +63,46 @@ CREATE POLICY "Allow all operations" ON todos
 
 ### Langkah 3: Ambil URL dan Key
 
-1. Buka **Settings** → **API** (di sidebar kiri)
+1. Buka **Settings**, lalu **API** (di sidebar kiri).
 2. Catat:
-   - **Project URL** — `https://xxxxxxx.supabase.co`
-   - **anon public key** — `eyJhbGciOiJIUzI1NiIs...`
+   - **Project URL**: `https://xxxxxxx.supabase.co`
+   - **anon public key**: `eyJhbGciOiJIUzI1NiIs...`
 
 ### Langkah 4: Konfigurasi di Aplikasi
 
-1. Buka aplikasi Taskflow
-2. Akan muncul modal **"Setup Supabase"**
-3. Masukkan **URL** dan **Anon Key**
-4. Klik **Simpan**
-5. Masukkan username → Mulai menggunakan!
+1. Buka aplikasi Taskflow.
+2. Jika kredensial belum diisi di kode, modal **Konfigurasi Supabase** akan muncul.
+3. Masukkan **URL** dan **Anon Key**.
+4. Klik **Simpan konfigurasi**.
+5. Masukkan username untuk mulai menggunakan aplikasi.
 
-> 💡 **Gunakan username yang sama** di semua perangkat untuk sinkronisasi data.
+Gunakan username yang sama di semua perangkat untuk sinkronisasi data.
 
-## 🚀 Deploy ke GitHub Pages
+## Deploy ke GitHub Pages
 
 ```bash
 git add .
-git commit -m "Add Supabase database"
+git commit -m "Update Taskflow UI and accessibility"
 git push origin main
 ```
 
-Buka: Settings → Pages → Source: `main` → Save
+Buka: Settings, Pages, Source: `main`, lalu Save.
 
 Akses di: `https://wahyudi-komite.github.io/todo-list`
 
-## 📁 Struktur File
+## Struktur File
 
-```
+```text
 todo-list/
-├── index.html   — Halaman utama + login
-├── style.css    — Styling premium
-├── app.js       — Logika + Supabase integration
-└── README.md    — Dokumentasi
+├── index.html   : Halaman utama, login, dan modal
+├── style.css    : Styling Quiet Workspace (terang dan gelap)
+├── app.js       : Logika aplikasi dan integrasi Supabase
+└── README.md    : Dokumentasi
 ```
 
-## 🛠️ Teknologi
+## Teknologi
 
-- HTML5 + CSS3 + Vanilla JavaScript
-- **Supabase** (PostgreSQL database — free tier)
+- HTML5, CSS3, dan Vanilla JavaScript
+- Supabase (PostgreSQL database)
 - Google Fonts (Inter)
-- Zero npm dependencies
+- SortableJS v1.15.6 (drag-and-drop urutan tugas)

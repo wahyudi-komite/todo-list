@@ -4,195 +4,260 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Taskflow - Todo List modern dengan database cloud gratis">
-    <title>Taskflow — Smart Todo List</title>
+    <meta name="description" content="Taskflow: daftar tugas tersinkronisasi dengan database Supabase.">
+    <title>Taskflow: Daftar Tugas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <div class="bg-gradient"></div>
-    <div class="bg-orbs">
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
-    </div>
-    <div class="bg-floating-icons">
-        <div class="floating-icon icon-1">✨</div>
-        <div class="floating-icon icon-2">🎯</div>
-        <div class="floating-icon icon-3">🚀</div>
-        <div class="floating-icon icon-4">💡</div>
-        <div class="floating-icon icon-5">📝</div>
-    </div>
+    <a class="skip-link" href="#task-input">Lewati ke input tugas</a>
 
     <!-- LOGIN SCREEN -->
-    <div class="login-screen" id="login-screen">
+    <main class="login-screen" id="login-screen">
         <div class="login-card">
-            <div class="login-logo">✅</div>
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
             <h1 class="login-title">Taskflow</h1>
-            <p class="login-subtitle">Masukkan username Anda untuk mengakses tugas dari perangkat manapun</p>
+            <p class="login-subtitle">Masukkan username untuk mengakses dan menyinkronkan tugas dari perangkat lain.</p>
             <form id="login-form">
-                <input type="text" id="login-username" placeholder="Username Anda..." autocomplete="off" required
-                    minlength="3" maxlength="30">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" placeholder="Contoh: namaanda" autocomplete="username"
+                        required minlength="3" maxlength="30">
+                </div>
                 <button type="submit" class="btn-login" id="btn-login">Masuk</button>
             </form>
-            <p class="login-hint">💡 Gunakan username yang sama di semua perangkat untuk sinkronisasi data</p>
+            <p class="login-hint">Gunakan username yang sama di setiap perangkat untuk melihat daftar tugas yang sama.</p>
         </div>
-    </div>
+    </main>
 
     <!-- MAIN APP -->
     <div class="app-container" id="app-container" style="display:none;">
         <header class="app-header">
             <div class="header-content">
                 <div class="logo-section">
-                    <div class="logo-icon">✅</div>
-                    <h1 class="app-title">Taskflow</h1>
-                </div>
-                <div class="header-actions">
-                    <button class="btn-icon" id="btn-theme" title="Toggle Theme">☀️</button>
-                    <button class="btn-icon" id="btn-users" title="Daftar User">👥</button>
+                    <div class="brand-mark brand-mark-sm" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h2 class="app-title">Taskflow</h2>
                     <span class="user-badge" id="user-badge"></span>
-                    <button class="btn-icon" id="btn-export" title="Export JSON">⬇️</button>
-                    <button class="btn-icon" id="btn-import" title="Import JSON">⬆️</button>
-                    <input type="file" id="import-file" accept=".json" hidden>
-                    <button class="btn-icon btn-logout" id="btn-logout" title="Logout">🚪</button>
                 </div>
+                <nav class="header-actions" aria-label="Aksi akun dan workspace">
+                    <button type="button" class="btn-icon" id="btn-theme" aria-label="Ganti tema terang atau gelap"
+                        title="Ganti tema"></button>
+                    <details class="actions-menu" id="actions-menu">
+                        <summary class="btn-menu-trigger" aria-label="Menu lainnya">Menu</summary>
+                        <div class="actions-menu-panel" role="menu">
+                            <button type="button" class="menu-item" id="btn-users" role="menuitem">Daftar User</button>
+                            <button type="button" class="menu-item" id="btn-export" role="menuitem">Export JSON</button>
+                            <button type="button" class="menu-item" id="btn-import" role="menuitem">Import JSON</button>
+                            <hr class="menu-divider">
+                            <button type="button" class="menu-item menu-item-danger" id="btn-logout"
+                                role="menuitem">Keluar</button>
+                        </div>
+                    </details>
+                    <input type="file" id="import-file" accept=".json" hidden>
+                </nav>
             </div>
         </header>
-        <section class="stats-bar">
-            <div class="stat-card"><span class="stat-number" id="stat-total">0</span><span
-                    class="stat-label">Total</span></div>
-            <div class="stat-card"><span class="stat-number" id="stat-active">0</span><span
-                    class="stat-label">Aktif</span></div>
-            <div class="stat-card stat-progress"><span class="stat-number" id="stat-progress">0</span><span
-                    class="stat-label">Proses</span></div>
-            <div class="stat-card stat-done"><span class="stat-number" id="stat-completed">0</span><span
-                    class="stat-label">Selesai</span></div>
-        </section>
-        <section class="add-task-section">
-            <form class="add-task-form" id="add-task-form">
-                <div class="input-row">
-                    <input type="text" id="task-input" class="main-input" placeholder="Apa yang ingin Anda kerjakan?"
-                        autocomplete="off" required>
+
+        <main id="workspace-main">
+            <section class="stats-bar" aria-label="Ringkasan status tugas">
+                <div class="stat-card stat-card-primary">
+                    <span class="stat-number" id="stat-total">0</span>
+                    <span class="stat-label">Total tugas</span>
                 </div>
-                <div class="input-row secondary-row">
-                    <select id="task-priority">
-                        <option value="low">🟢 Rendah</option>
-                        <option value="medium" selected>🟡 Sedang</option>
-                        <option value="high">🔴 Tinggi</option>
-                    </select>
-                    <select id="task-category">
-                        <option value="personal">👤 Personal</option>
-                        <option value="work">💼 Kerja</option>
-                        <option value="spadm">🏢 SPADM</option>
-                        <option value="study">📚 Belajar</option>
-                        <option value="health">💪 Kesehatan</option>
-                        <option value="finance">💰 Keuangan</option>
-                        <option value="other">📌 Lainnya</option>
-                    </select>
-                    <input type="date" id="task-date">
-                    <label
-                        style="display:flex; align-items:center; gap:6px; color:var(--text-muted); font-size:0.8rem; cursor:pointer;">
-                        <input type="checkbox" id="has-subtasks"> +Sub-task
-                    </label>
-                    <label
-                        style="display:flex; align-items:center; gap:6px; color:var(--text-muted); font-size:0.8rem; cursor:pointer; margin-left: 4px;">
-                        <input type="checkbox" id="has-daily"> 🔄 Daily
-                    </label>
-                    <button type="submit" class="btn-add" id="btn-add-task">+ Tambah</button>
+                <div class="stat-card">
+                    <span class="stat-number" id="stat-active">0</span>
+                    <span class="stat-label">Aktif</span>
                 </div>
-                <div id="subtasks-container"
-                    style="display: none; margin-top: 12px; background: var(--bg-input); padding: 12px; border-radius: var(--radius-sm); border: 1px dashed var(--border);">
-                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px;">Daftar Sub-task:
-                    </p>
-                    <div id="subtasks-list"
-                        style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
-                        <div class="subtask-input-wrapper" style="display: flex; gap: 8px;">
-                            <input type="text" class="subtask-input main-input" placeholder="Nama sub-task..."
-                                style="padding: 8px 12px; font-size: 0.85rem;">
-                            <button type="button" class="btn-icon btn-remove-subtask"
-                                onclick="this.parentElement.remove()"
-                                style="width: 34px; height: 34px; flex-shrink: 0; color: var(--danger);">&times;</button>
+                <div class="stat-card stat-progress">
+                    <span class="stat-number" id="stat-progress">0</span>
+                    <span class="stat-label">Proses</span>
+                </div>
+                <div class="stat-card stat-done">
+                    <span class="stat-number" id="stat-completed">0</span>
+                    <span class="stat-label">Selesai</span>
+                </div>
+            </section>
+
+            <section class="add-task-section" aria-label="Tambah tugas baru">
+                <form class="add-task-form" id="add-task-form">
+                    <div class="input-row">
+                        <label for="task-input" class="sr-only">Judul tugas baru</label>
+                        <input type="text" id="task-input" class="main-input"
+                            placeholder="Tulis tugas yang ingin dikerjakan..." autocomplete="off" required>
+                        <button type="submit" class="btn-add" id="btn-add-task">Tambah</button>
+                    </div>
+                    <div class="input-row secondary-row">
+                        <div class="field-compact">
+                            <label for="task-priority" class="sr-only">Prioritas</label>
+                            <select id="task-priority">
+                                <option value="low">Prioritas: Rendah</option>
+                                <option value="medium" selected>Prioritas: Sedang</option>
+                                <option value="high">Prioritas: Tinggi</option>
+                            </select>
+                        </div>
+                        <div class="field-compact">
+                            <label for="task-category" class="sr-only">Kategori</label>
+                            <select id="task-category">
+                                <option value="personal">Personal</option>
+                                <option value="work">Kerja</option>
+                                <option value="spadm">SPADM</option>
+                                <option value="study">Belajar</option>
+                                <option value="health">Kesehatan</option>
+                                <option value="finance">Keuangan</option>
+                                <option value="other">Lainnya</option>
+                            </select>
+                        </div>
+                        <div class="field-compact">
+                            <label for="task-date" class="sr-only">Tenggat waktu</label>
+                            <input type="date" id="task-date">
+                        </div>
+                        <div class="composer-toggles">
+                            <label class="toggle-check" for="has-subtasks">
+                                <input type="checkbox" id="has-subtasks">
+                                <span>Sub-task</span>
+                            </label>
+                            <label class="toggle-check" for="has-daily">
+                                <input type="checkbox" id="has-daily">
+                                <span>Harian</span>
+                            </label>
                         </div>
                     </div>
-                    <button type="button" id="btn-add-subtask" class="btn-secondary"
-                        style="font-size: 0.75rem; padding: 6px 12px;">+ Tambah Item</button>
+                    <div id="subtasks-container" class="subtasks-composer" hidden>
+                        <p class="subtasks-composer-label">Daftar sub-task</p>
+                        <div id="subtasks-list" class="subtasks-composer-list">
+                            <div class="subtask-input-wrapper">
+                                <label class="sr-only">Nama sub-task</label>
+                                <input type="text" class="subtask-input main-input" placeholder="Nama sub-task...">
+                                <button type="button" class="btn-icon btn-remove-subtask"
+                                    aria-label="Hapus sub-task">&times;</button>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-add-subtask" class="btn-secondary btn-sm">Tambah sub-task</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="filter-section" aria-label="Pencarian dan filter tugas">
+                <div class="filter-inputs">
+                    <div class="field-grow">
+                        <label for="search-input" class="sr-only">Cari tugas</label>
+                        <input type="search" id="search-input" class="search-input" placeholder="Cari tugas..."
+                            autocomplete="off">
+                    </div>
+                    <div class="field-date">
+                        <label for="filter-date" class="sr-only">Filter tanggal selesai</label>
+                        <input type="date" id="filter-date" class="search-input"
+                            title="Filter tugas selesai per tanggal">
+                    </div>
                 </div>
-            </form>
-        </section>
-        <section class="filter-section">
-            <input type="text" id="search-input" class="search-input" placeholder="🔍 Cari tugas..." autocomplete="off">
-            <input type="date" id="filter-date" class="search-input" style="max-width: 150px;" title="Filter task selesai per tanggal">
-            <div class="filter-tabs" id="filter-tabs">
-                <button class="filter-tab" data-filter="all">Semua</button>
-                <button class="filter-tab active" data-filter="incomplete">Belum Selesai</button>
-                <button class="filter-tab" data-filter="active">Aktif</button>
-                <button class="filter-tab" data-filter="progress">Proses</button>
-                <button class="filter-tab" data-filter="completed">Selesai</button>
-            </div>
-        </section>
-        <section class="task-list-section">
-            <div class="loading-spinner" id="loading-spinner">
-                <div class="spinner"></div>
-                <p>Memuat tugas...</p>
-            </div>
-            <ul class="task-list" id="task-list"></ul>
-            <div class="empty-state" id="empty-state">
-                <p class="empty-title">📋 Belum ada tugas</p>
-                <p class="empty-subtitle">Tambahkan tugas pertama Anda di atas!</p>
-            </div>
-        </section>
-        <section class="bulk-actions">
-            <button class="btn-bulk" id="btn-clear-completed">🗑️ Hapus Selesai</button>
-        </section>
+                <div class="filter-tabs" id="filter-tabs" role="tablist" aria-label="Filter status tugas">
+                    <button type="button" class="filter-tab" data-filter="all" role="tab"
+                        aria-selected="false">Semua</button>
+                    <button type="button" class="filter-tab active" data-filter="incomplete" role="tab"
+                        aria-selected="true">Belum selesai</button>
+                    <button type="button" class="filter-tab" data-filter="active" role="tab"
+                        aria-selected="false">Aktif</button>
+                    <button type="button" class="filter-tab" data-filter="progress" role="tab"
+                        aria-selected="false">Proses</button>
+                    <button type="button" class="filter-tab" data-filter="completed" role="tab"
+                        aria-selected="false">Selesai</button>
+                </div>
+            </section>
+
+            <section class="task-list-section" aria-label="Daftar tugas">
+                <div class="loading-spinner" id="loading-spinner" role="status" aria-live="polite">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p>Memuat daftar tugas...</p>
+                </div>
+                <div class="state-panel state-error" id="task-error-state" role="alert" hidden>
+                    <p class="empty-title">Gagal memuat tugas</p>
+                    <p class="empty-subtitle" id="task-error-message">Terjadi gangguan saat terhubung ke database.</p>
+                    <button type="button" class="btn-secondary btn-sm" id="btn-retry-tasks">Coba lagi</button>
+                </div>
+                <ul class="task-list" id="task-list"></ul>
+                <div class="empty-state" id="empty-state">
+                    <p class="empty-title">Belum ada tugas</p>
+                    <p class="empty-subtitle">Tulis tugas di kolom di atas, atau ubah filter untuk melihat tugas lain.</p>
+                </div>
+            </section>
+
+            <section class="bulk-actions" aria-label="Aksi massal">
+                <button type="button" class="btn-bulk" id="btn-clear-completed">Hapus semua yang selesai</button>
+            </section>
+        </main>
     </div>
 
     <!-- EDIT MODAL -->
-    <div class="modal-overlay" id="edit-modal">
+    <div class="modal-overlay" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
         <div class="modal">
             <div class="modal-header">
-                <h2>Edit Tugas</h2><button class="btn-modal-close" id="btn-modal-close">&times;</button>
+                <h2 id="edit-modal-title">Edit Tugas</h2>
+                <button type="button" class="btn-modal-close" id="btn-modal-close"
+                    aria-label="Tutup dialog edit tugas">&times;</button>
             </div>
             <form class="modal-body" id="edit-form">
-                <div class="form-group"><label for="edit-title">Judul</label><input type="text" id="edit-title"
-                        required></div>
-                <div class="form-group"><label for="edit-status">Status</label><select id="edit-status">
-                        <option value="active">📝 Aktif</option>
-                        <option value="progress">🔄 On Progress</option>
-                        <option value="completed">✅ Selesai</option>
-                    </select></div>
-                <div class="form-row">
-                    <div class="form-group"><label for="edit-priority">Prioritas</label><select id="edit-priority">
-                            <option value="low">🟢 Rendah</option>
-                            <option value="medium">🟡 Sedang</option>
-                            <option value="high">🔴 Tinggi</option>
-                        </select></div>
-                    <div class="form-group"><label for="edit-category">Kategori</label><select id="edit-category">
-                            <option value="personal">👤 Personal</option>
-                            <option value="work">💼 Kerja</option>
-                            <option value="spadm">🏢 SPADM</option>
-                            <option value="study">📚 Belajar</option>
-                            <option value="health">💪 Kesehatan</option>
-                            <option value="finance">💰 Keuangan</option>
-                            <option value="other">📌 Lainnya</option>
-                        </select></div>
+                <div class="form-group">
+                    <label for="edit-title">Judul</label>
+                    <input type="text" id="edit-title" required>
                 </div>
-                <div class="form-group"><label for="edit-date">Tenggat</label><input type="date" id="edit-date"></div>
+                <div class="form-group">
+                    <label for="edit-status">Status</label>
+                    <select id="edit-status">
+                        <option value="active">Aktif</option>
+                        <option value="progress">Proses</option>
+                        <option value="completed">Selesai</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-priority">Prioritas</label>
+                        <select id="edit-priority">
+                            <option value="low">Rendah</option>
+                            <option value="medium">Sedang</option>
+                            <option value="high">Tinggi</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-category">Kategori</label>
+                        <select id="edit-category">
+                            <option value="personal">Personal</option>
+                            <option value="work">Kerja</option>
+                            <option value="spadm">SPADM</option>
+                            <option value="study">Belajar</option>
+                            <option value="health">Kesehatan</option>
+                            <option value="finance">Keuangan</option>
+                            <option value="other">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-date">Tenggat</label>
+                    <input type="date" id="edit-date">
+                </div>
 
-                <div class="form-group"
-                    style="display:flex; justify-content: space-between; align-items:center; margin-bottom: 8px;">
-                    <label style="margin-bottom:0;">Catatan / Sub-tasks</label>
-                    <div style="display: flex; gap: 12px;">
-                        <label
-                            style="display:flex; align-items:center; gap:6px; color:var(--text-muted); font-size:0.8rem; cursor:pointer;white-space: nowrap;">
-                            <input type="checkbox" id="edit-has-daily"> 🔄 Daily
+                <div class="form-group form-group-header">
+                    <label for="edit-notes">Catatan / Sub-tasks</label>
+                    <div class="composer-toggles">
+                        <label class="toggle-check" for="edit-has-daily">
+                            <input type="checkbox" id="edit-has-daily">
+                            <span>Harian</span>
                         </label>
-                        <label
-                            style="display:flex; align-items:center; gap:6px; color:var(--text-muted); font-size:0.8rem; cursor:pointer;white-space: nowrap;">
-                            <input type="checkbox" id="edit-has-subtasks"> Mode Sub-task
+                        <label class="toggle-check" for="edit-has-subtasks">
+                            <input type="checkbox" id="edit-has-subtasks">
+                            <span>Mode sub-task</span>
                         </label>
                     </div>
                 </div>
@@ -202,59 +267,70 @@
                 </div>
 
                 <div class="form-group" id="edit-subtasks-group" style="display: none;">
-                    <div id="edit-subtasks-list"
-                        style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; background: var(--bg-input); padding: 10px; border-radius: var(--radius-sm);">
-                        <!-- Edit subtasks will be injected here -->
-                    </div>
-                    <button type="button" id="btn-edit-add-subtask" class="btn-secondary"
-                        style="font-size: 0.75rem; padding: 6px 12px;">+ Tambah Item</button>
+                    <div id="edit-subtasks-list" class="subtasks-composer-list subtasks-edit-box"></div>
+                    <button type="button" id="btn-edit-add-subtask" class="btn-secondary btn-sm">Tambah sub-task</button>
                 </div>
-                <div class="modal-actions"><button type="button" class="btn-secondary"
-                        id="btn-cancel-edit">Batal</button><button type="submit" class="btn-primary"
-                        id="btn-save-edit">Simpan</button></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="btn-cancel-edit">Batal</button>
+                    <button type="submit" class="btn-primary" id="btn-save-edit">Simpan</button>
+                </div>
             </form>
         </div>
     </div>
 
     <!-- SETUP MODAL -->
-    <div class="modal-overlay" id="setup-modal">
+    <div class="modal-overlay" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
         <div class="modal">
             <div class="modal-header">
-                <h2>⚙️ Setup Supabase</h2><button class="btn-modal-close" id="btn-setup-close">&times;</button>
+                <h2 id="setup-modal-title">Konfigurasi Supabase</h2>
+                <button type="button" class="btn-modal-close" id="btn-setup-close"
+                    aria-label="Tutup dialog konfigurasi Supabase">&times;</button>
             </div>
             <div class="modal-body">
-                <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:16px;">Masukkan konfigurasi
-                    Supabase Anda. Lihat README untuk panduan lengkap.</p>
+                <p class="modal-description">Masukkan URL dan Anon Key proyek Supabase Anda. Panduan lengkap tersedia di README.</p>
                 <form id="setup-form">
-                    <div class="form-group"><label for="setup-url">Supabase URL</label><input type="url" id="setup-url"
-                            placeholder="https://xxxxx.supabase.co" required></div>
-                    <div class="form-group"><label for="setup-key">Anon Key</label><input type="text" id="setup-key"
-                            placeholder="eyJhbGciOiJIUzI1NiIs..." required></div>
-                    <div class="modal-actions"><button type="submit" class="btn-primary">💾 Simpan</button></div>
+                    <div class="form-group">
+                        <label for="setup-url">Supabase URL</label>
+                        <input type="url" id="setup-url" placeholder="https://xxxxx.supabase.co" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="setup-key">Anon Key</label>
+                        <input type="text" id="setup-key" placeholder="eyJhbGciOiJIUzI1NiIs..." required>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn-primary">Simpan konfigurasi</button>
+                    </div>
                 </form>
             </div>
         </div>
     </div>
 
     <!-- USERS MODAL -->
-    <div class="modal-overlay" id="users-modal">
+    <div class="modal-overlay" id="users-modal" role="dialog" aria-modal="true" aria-labelledby="users-modal-title">
         <div class="modal">
             <div class="modal-header">
-                <h2>👥 Daftar User</h2><button class="btn-modal-close" id="btn-users-close">&times;</button>
+                <h2 id="users-modal-title">Daftar User</h2>
+                <button type="button" class="btn-modal-close" id="btn-users-close"
+                    aria-label="Tutup dialog daftar user">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="loading-spinner" id="users-spinner" style="display:none; padding: 20px;">
-                    <div class="spinner"></div>
+                <div class="loading-spinner" id="users-spinner" role="status" aria-live="polite">
+                    <div class="spinner" aria-hidden="true"></div>
                     <p>Memuat daftar user...</p>
                 </div>
-                <ul class="task-list" id="users-list" style="max-height: 400px; overflow-y: auto; overflow-x: hidden; padding-right: 4px;"></ul>
+                <div class="state-panel state-error" id="users-error-state" role="alert" hidden>
+                    <p class="empty-title">Gagal memuat daftar user</p>
+                    <p class="empty-subtitle" id="users-error-message">Periksa koneksi lalu coba lagi.</p>
+                    <button type="button" class="btn-secondary btn-sm" id="btn-retry-users">Coba lagi</button>
+                </div>
+                <ul class="task-list users-list" id="users-list"></ul>
             </div>
         </div>
     </div>
 
-    <div class="toast-container" id="toast-container"></div>
+    <div class="toast-container" id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script src="app.js"></script>
 </body>
 
